@@ -1,39 +1,40 @@
 # Student Management System
 
-This is a PHP + MySQL student management system built with PDO.
+A small PHP and MySQL application for maintaining a student directory. The list shows the newest records first, ten per page. Search matches part of a name, email address or major.
 
-## Files
+## Run locally
 
-- `db.php` — PDO database connection, schema setup, flash messages, and CSRF helpers.
-- `index.php` — List students with pagination (10 per page).
-- `add.php` — Add a new student with validation and prepared statements.
-- `edit.php` — Edit an existing student record.
-- `delete.php` — Delete a student with confirmation.
-- `search.php` — Search students by name, email, or major.
-- `styles.css` — Dark theme styling for all pages.
+Use PHP with PDO MySQL enabled and a local MySQL server. XAMPP users can start MySQL from the control panel and use the bundled PHP executable.
 
-## Setup
+1. Clone the repository and enter its directory.
+   ```bash
+   git clone https://github.com/lamabarhoom/student-management.git
+   cd student-management
+   ```
+2. Review the connection settings in [db.php](db.php). Use a disposable local database and an account allowed to create the `student_management` database and its tables. Keep local credentials out of commits.
+3. From the repository root, start the PHP development server.
+   ```bash
+   php -S 127.0.0.1:8000
+   ```
+4. Open [the student list](http://127.0.0.1:8000/index.php). The first request initializes the database and sample rows. Stop the server with Ctrl+C.
 
-1. Start Apache and MySQL using XAMPP.
-2. Open the browser and go to:
-   - `http://127.0.0.1/my_projects/Week11/index.php`
-3. The database and sample student data are created automatically by `db.php`.
+**Sample data:** The setup code checks the student count on each request. Deleting the last record causes the next request to restore the examples. Use fictional data and keep this learning project local.
 
-## Notes
+## How a record is saved
 
-- Uses PDO with prepared statements to prevent SQL injection.
-- Uses `htmlspecialchars()` to prevent XSS when rendering output.
-- Includes basic CSRF protection via tokens in forms.
+[Add](add.php) and [edit](edit.php) validate the session's CSRF token, trim the fields, require a name and major, and check the email format. Phone is optional. When editing, the duplicate-email check excludes the current student so a change of major can keep the same email.
 
-## Usage
+The handlers use PDO prepared statements. A unique database constraint also enforces one record per email address. After a successful addition, the handler stores a one-time message in the session and redirects to [the list](index.php).
 
-- Add students from `add.php`.
-- Edit students from the edit link on the list.
-- Delete students from the delete link with confirmation.
-- Search students from `search.php`.
+[Search](search.php) reads the `q` parameter and performs a partial match across three columns. [Delete](delete.php) displays a confirmation page before accepting a POST with a valid CSRF token.
 
-## Recommended URL
+## Manual checks
 
-Use the URL below to access the app once XAMPP is running:
-
-`http://127.0.0.1/my_projects/Week11/index.php`
+| Action | Expected result |
+| --- | --- |
+| Add Alex Example with `alex@example.test` and a major. | The new row appears on the first page. |
+| Add another student with the same email. | The form reports that the email already exists. |
+| Edit Alex's major to Robotics without changing the email. | The update succeeds. |
+| Open [the Robotics search](http://127.0.0.1:8000/search.php?q=Robotics). | Alex appears in the results. |
+| Open the delete page, then return without confirming. | Alex remains in the list. |
+| Confirm deletion and search for the email. | The example record is gone. |
